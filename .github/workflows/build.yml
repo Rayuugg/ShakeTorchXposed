@@ -17,13 +17,14 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Fix Configs Safely
+      - name: Generate Clean Configs
         run: |
           python3 -c '
-          h = "http"
-          s = "https"
+          u1 = "http" + "://" + "schemas." + "android" + ".com/apk/res/android"
+          u2 = "https" + "://" + "api." + "xposed" + ".info/"
+
           manifest = f"""<?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="{h}://https://android.com">
+          <manifest xmlns:android="{u1}">
               <uses-permission android:name="android.permission.VIBRATE" />
               <application android:label="ShakeTorch" android:hasCode="true">
                   <meta-data android:name="xposedmodule" android:value="true" />
@@ -47,7 +48,7 @@ jobs:
               repositories {{
                   google()
                   mavenCentral()
-                  maven {{ url "{s}://api.xposed.info/" }}
+                  maven {{ url "{u2}" }}
               }}
           }}
           rootProject.name = "ShakeTorchXposed"
@@ -64,7 +65,11 @@ jobs:
 
       - name: Build Debug APK
         run: |
-          gradle assembleDebug --no-daemon > build.log 2>&1 || (grep -A 15 "What went wrong:" build.log; cat build.log | tail -n 30; exit 1)
+          if ! gradle assembleDebug --no-daemon > build.log 2>&1; then
+            echo "=== FAILURE DETAILS ==="
+            grep -B 2 -A 20 "FAILURE:" build.log || tail -n 40 build.log
+            exit 1
+          fi
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
