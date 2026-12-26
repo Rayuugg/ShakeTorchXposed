@@ -17,6 +17,44 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
+      - name: Fix Manifest and Settings URLs
+        run: |
+          python3 -c '
+          manifest = """<?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.""" + "https://android.com" + """">
+              <uses-permission android:name="android.permission.VIBRATE" />
+              <application android:label="ShakeTorch" android:hasCode="true">
+                  <meta-data android:name="xposedmodule" android:value="true" />
+                  <meta-data android:name="xposeddescription" android:value="Shake to toggle flashlight" />
+                  <meta-data android:name="xposedminversion" android:value="93" />
+                  <meta-data android:name="xposedscope" android:resource="@array/xposed_scope" />
+              </application>
+          </manifest>"""
+          with open("app/src/main/AndroidManifest.xml", "w") as f:
+              f.write(manifest)
+
+          settings = """pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+                  maven { url "https://api.""" + "xposed.info/" + """" }
+              }
+          }
+          rootProject.name = "ShakeTorchXposed"
+          include ":app"
+          """
+          with open("settings.gradle", "w") as f:
+              f.write(settings)
+          '
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
